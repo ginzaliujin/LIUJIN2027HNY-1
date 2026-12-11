@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 歲次丁未・年節禮盒員工訂購系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Noto Serif TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            festive: {
+              red: '#8E1616',
+              crimson: '#B91C1C',
+              dark: '#5C0B0B',
+              gold: '#D97706',
+              amber: '#F59E0B',
+              lightGold: '#FEF3C7',
+              cream: '#FDFBF7',
+              paper: '#F7F2E9'
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FDFBF7;
+      background-image: radial-gradient(#E5D7C1 0.8px, transparent 0.8px);
+      background-size: 20px 20px;
+      color: #292524;
+    }
+    .font-serif-title {
+      font-family: 'Noto Serif TC', serif;
+    }
+    /* Hide number input arrows */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F7F2E9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6C7B2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8A389;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-festive-red selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-festive-dark via-festive-red to-festive-dark text-white shadow-lg border-b-2 border-amber-400/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3.5 gap-3">
+        <!-- Brand Logo & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center text-festive-dark shadow-inner shrink-0 border border-amber-200">
+            <i class="fa-solid fa-gift text-xl"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">2027 歲次丁未</span>
+              <span id="gsheet-header-badge" class="hidden sm:inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-500/40">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Sheets 已連線
+              </span>
+            </div>
+            <h1 class="font-serif-title text-lg sm:text-xl font-bold tracking-wide text-amber-50">
+              新春年節禮盒
+            </h1>
+          </div>
+        </div>
+
+        <!-- Mode Switcher Buttons -->
+        <nav class="flex items-center bg-black/25 p-1 rounded-xl border border-white/15 backdrop-blur-sm">
+          <button id="nav-frontend-btn" onclick="switchMode('frontend')"
+            class="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-amber-400 text-festive-dark shadow">
+            <i class="fa-solid fa-store"></i>
+            <span>員工訂購前台</span>
+          </button>
+          <button id="nav-admin-btn" onclick="requestAdminAccess()"
+            class="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-amber-100 hover:text-white hover:bg-white/10">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>管理員後台</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: EMPLOYEE FRONTEND (員工訂購前台)                                -->
+  <!-- ===================================================================== -->
+  <main id="frontend-view" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Step 1: Employee Identity & Subsidy Lookup Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-amber-200/80 p-5 sm:p-7 mb-8 relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-amber-100/60 to-transparent rounded-bl-full pointer-events-none"></div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex-1 max-w-2xl">
+          <div class="flex items-center gap-2 text-festive-red font-bold text-sm mb-1">
+            <span class="w-6 h-6 rounded-full bg-festive-red text-white inline-flex items-center justify-center text-xs">1</span>
+            <span>員工補助金查詢</span>
+          </div>
+          <h2 class="font-serif-title text-xl sm:text-2xl font-bold text-stone-800 mb-2">請輸入您的員工姓名</h2>
+          <p class="text-sm text-stone-500 mb-4">系統將自動帶出您的 2027 年度專屬年節禮盒補助額度，可自由搭配下方四款禮盒。</p>
+
+          <!-- Search Input & Datalist -->
+          <div class="relative flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-user-check absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"></i>
+              <input type="text" id="emp-name-input" list="employee-datalist"
+                placeholder="請輸入或選擇員工姓名（例如：王小明）..."
+                oninput="handleEmployeeInput(this.value)"
+                class="w-full pl-11 pr-10 py-3 rounded-xl border-2 border-stone-200 focus:border-festive-red focus:ring-4 focus:ring-festive-red/10 outline-none text-base font-medium transition-all bg-stone-50/50 focus:bg-white" />
+              <button id="clear-emp-btn" onclick="clearEmployeeSelection()" title="清除姓名"
+                class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1">
+                <i class="fa-solid fa-circle-xmark"></i>
+              </button>
+              <datalist id="employee-datalist"></datalist>
+            </div>
+          </div>
+
+          <!-- Quick Test Chips -->
+          <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-stone-500 font-medium"><i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1"></i>快速測試名單：</span>
+            <div id="quick-emp-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Employee Subsidy Status Card -->
+        <div id="subsidy-status-box" class="lg:w-96 rounded-2xl p-5 border-2 border-dashed border-stone-200 bg-stone-50/80 transition-all">
+          <div id="subsidy-empty-state" class="text-center py-3">
+            <div class="w-12 h-12 rounded-full bg-stone-200/70 text-stone-400 flex items-center justify-center mx-auto mb-2">
+              <i class="fa-solid fa-id-card text-xl"></i>
+            </div>
+            <p id="subsidy-empty-title" class="text-sm font-medium text-stone-600">尚未驗證員工身分</p>
+            <p id="subsidy-empty-desc" class="text-xs text-stone-400 mt-0.5">輸入姓名後立即顯示專屬補助金額</p>
+          </div>
+
+          <div id="subsidy-active-state" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                <i class="fa-solid fa-circle-check"></i> 身分已驗證
+              </span>
+              <span id="emp-dept-badge" class="text-xs font-medium text-stone-500 bg-white px-2.5 py-0.5 rounded-md border border-stone-200"></span>
+            </div>
+            <div class="flex items-baseline justify-between mt-3">
+              <div>
+                <p class="text-xs text-stone-500">員工姓名</p>
+                <p id="verified-emp-name" class="text-lg font-bold text-stone-800"></p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-amber-700 font-semibold">2027 專屬補助額度</p>
+                <p id="verified-emp-subsidy" class="text-2xl sm:text-3xl font-extrabold text-festive-red font-serif-title">$0</p>
+              </div>
+            </div>
+            <div id="existing-order-notice" class="hidden mt-3 pt-2.5 border-t border-amber-200/80 flex items-center justify-between text-xs text-amber-800">
+              <span><i class="fa-solid fa-clock-rotate-left mr-1"></i>您已有訂購紀錄，送出將覆蓋更新</span>
+              <button onclick="loadExistingOrderIntoCart()" class="underline font-bold hover:text-festive-red">載入原訂單</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Grid: Gift Boxes (Left) + Live Checkout Summary (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- Step 2: 4 Gift Box Selection Grid -->
+      <div class="lg:col-span-8">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2 text-festive-red font-bold text-sm">
+            <span class="w-6 h-6 rounded-full bg-festive-red text-white inline-flex items-center justify-center text-xs">2</span>
+            <span class="text-base sm:text-lg text-stone-800 font-serif-title">2027 精選年節禮盒（共四款）</span>
+          </div>
+          <button onclick="resetQuantities()" class="text-xs font-medium text-stone-500 hover:text-festive-red flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition-colors">
+            <i class="fa-solid fa-rotate-left"></i> 全部歸零
+          </button>
+        </div>
+
+        <div id="gift-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Step 3: Live Calculation & Checkout Sticky Panel -->
+      <div class="lg:col-span-4 lg:sticky lg:top-24">
+        <div class="bg-white rounded-2xl shadow-md border-2 border-amber-300/80 overflow-hidden">
+          <!-- Panel Header -->
+          <div class="bg-gradient-to-r from-festive-red to-festive-dark px-5 py-4 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-calculator text-amber-300"></i>
+              <h3 class="font-serif-title font-bold text-lg">訂購金額即時試算</h3>
+            </div>
+            <span id="total-boxes-badge" class="text-xs font-bold bg-amber-400 text-festive-dark px-2.5 py-1 rounded-full">
+              共 0 盒
+            </span>
+          </div>
+
+          <!-- Selected Items Breakdown -->
+          <div class="p-5">
+            <div id="summary-items-list" class="space-y-2.5 mb-5 max-h-56 overflow-y-auto pr-1">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Financial Breakdown -->
+            <div class="border-t border-dashed border-stone-200 pt-4 space-y-3 text-sm">
+              <div class="flex justify-between items-center text-stone-600">
+                <span>禮盒選購總金額</span>
+                <span id="calc-subtotal" class="font-bold text-stone-800 text-base">$0</span>
+              </div>
+
+              <div class="flex justify-between items-center text-emerald-700 bg-emerald-50/80 px-3 py-2 rounded-xl border border-emerald-200/70">
+                <span class="flex items-center gap-1.5 font-medium">
+                  <i class="fa-solid fa-hand-holding-heart"></i> 扣除補助額
+                </span>
+                <span id="calc-subsidy-deduct" class="font-bold text-base">-$0</span>
+              </div>
+
+              <!-- Remaining Unused Subsidy Alert (when subtotal <= subsidy) -->
+              <div id="unused-subsidy-note" class="hidden text-xs text-amber-800 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 flex items-start gap-2">
+                <i class="fa-solid fa-circle-info text-amber-500 mt-0.5"></i>
+                <span>您尚有 <strong id="calc-unused-amount">$0</strong> 補助額度未使用完畢（公司補助不另退現，歡迎多加選購！）。</span>
+              </div>
+
+              <!-- Exceeded Subsidy Alert (when subtotal > subsidy) -->
+              <div id="exceed-subsidy-note" class="hidden text-xs text-rose-800 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 flex items-start gap-2">
+                <i class="fa-solid fa-coins text-rose-500 mt-0.5"></i>
+                <span>總額已超過您的補助上限，超出部分 <strong id="calc-exceed-amount">$0</strong> 將另外通知收款。</span>
+              </div>
+
+              <!-- Final Out-of-Pocket Amount -->
+              <div class="pt-3 border-t-2 border-stone-200 flex items-baseline justify-between">
+                <div>
+                  <span class="text-base font-bold text-stone-800">需自費金額</span>
+                  <p class="text-[11px] text-stone-400">總金額扣除補助後應付差額</p>
+                </div>
+                <div class="text-right">
+                  <span id="calc-self-pay" class="text-3xl font-black text-festive-red font-serif-title">$0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button id="submit-order-btn" onclick="submitOrder()"
+              class="mt-5 w-full py-3.5 px-5 rounded-xl font-bold text-base text-white bg-gradient-to-r from-festive-red to-festive-crimson hover:from-festive-dark hover:to-festive-red shadow-lg shadow-red-900/20 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span id="submit-btn-text">確認送出 2027 禮盒訂單</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: ADMIN BACKEND (管理員後台)                                      -->
+  <!-- ===================================================================== -->
+  <main id="admin-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Admin Top Banner & Google Sheet Sync Bar -->
+    <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-5 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-festive-red text-white">管理員後台</span>
+            <h2 class="font-serif-title text-xl sm:text-2xl font-bold text-stone-800">2027 年節禮盒訂購總控台</h2>
+          </div>
+          <p class="text-sm text-stone-500 mt-1">即時掌握各品項叫貨統計、員工自費明細，並支援 Google Sheets 雲端即時同步。</p>
+        </div>
+
+        <!-- Export & Sync Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="syncAllToGoogleSheet(true)" id="manual-gsheet-sync-btn"
+            class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>立即同步至 Google Sheet</span>
+          </button>
+
+          <button onclick="exportCSV()"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-stone-800 hover:bg-stone-900 text-white shadow-sm transition-all flex items-center gap-2">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>匯出 CSV (Excel)</span>
+          </button>
+
+          <button onclick="copyOrdersForSheets()"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition-all flex items-center gap-2">
+            <i class="fa-solid fa-copy"></i>
+            <span>複製表格 (可直貼 Sheets)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Google Sheets Webhook Quick Config Strip -->
+      <div class="mt-4 pt-4 border-t border-stone-100 flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-200/70">
+        <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm shrink-0">
+          <i class="fa-brands fa-google-drive text-lg text-emerald-600"></i>
+          <span>Google Sheet 即時同步網址 (GAS Webhook)：</span>
+        </div>
+        <input type="url" id="gsheet-webhook-input"
+          placeholder="請貼上 https://script.google.com/macros/s/....../exec 部署網址"
+          onchange="saveWebhookUrl(this.value)"
+          class="flex-1 px-3 py-2 text-sm rounded-lg border border-emerald-300 bg-white focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="saveWebhookUrl(document.getElementById('gsheet-webhook-input').value, true)"
+            class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">
+            儲存網址
+          </button>
+          <button onclick="openGasGuideModal()"
+            class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 border border-emerald-300 hover:bg-emerald-100 flex items-center gap-1">
+            <i class="fa-solid fa-circle-question"></i> 3分鐘串接教學 & 程式碼
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin KPI Summary Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+      <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
+        <p class="text-xs font-semibold text-stone-400">已訂購人數 / 總員工</p>
+        <p id="kpi-order-count" class="text-2xl font-black text-stone-800 mt-1">0 / 0 人</p>
+        <p id="kpi-order-rate" class="text-xs text-emerald-600 font-medium mt-1">訂購率 0%</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
+        <p class="text-xs font-semibold text-stone-400">禮盒總訂購盒數</p>
+        <p id="kpi-total-boxes" class="text-2xl font-black text-amber-600 mt-1">0 盒</p>
+        <p class="text-xs text-stone-500 mt-1">四款品項合計數量</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
+        <p class="text-xs font-semibold text-stone-400">訂單總金額</p>
+        <p id="kpi-gross-amount" class="text-2xl font-black text-stone-800 mt-1">$0</p>
+        <p class="text-xs text-stone-500 mt-1">含補助與自費總額</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
+        <p class="text-xs font-semibold text-stone-400">公司實際補助總額</p>
+        <p id="kpi-subsidy-used" class="text-2xl font-black text-emerald-700 mt-1">$0</p>
+        <p class="text-xs text-stone-500 mt-1">已核銷員工福利金</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm col-span-2 lg:col-span-1">
+        <p class="text-xs font-semibold text-stone-400">員工需自費總額</p>
+        <p id="kpi-self-pay" class="text-2xl font-black text-festive-red mt-1">$0</p>
+        <p class="text-xs text-stone-500 mt-1">薪資代扣總金額</p>
+      </div>
+    </div>
+
+    <!-- Product Demand Breakdown (廠商叫貨統計) -->
+    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 mb-6">
+      <h3 class="font-serif-title font-bold text-base text-stone-800 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-boxes-stacked text-festive-red"></i>
+        <span>各款禮盒廠商叫貨數量統計</span>
+      </h3>
+      <div id="admin-product-stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Admin Sub-Tabs Navigation -->
+    <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 mb-6 pb-2">
+      <button onclick="switchAdminTab('orders')" id="tab-btn-orders"
+        class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-festive-red text-white shadow-sm">
+        <i class="fa-solid fa-list-check mr-1.5"></i>員工訂單明細 (<span id="tab-orders-count">0</span>)
+      </button>
+      <button onclick="switchAdminTab('employees')" id="tab-btn-employees"
+        class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-white text-stone-600 hover:bg-stone-100 border border-stone-200">
+        <i class="fa-solid fa-users-gear mr-1.5"></i>員工補助名單管理 (<span id="tab-emps-count">0</span>)
+      </button>
+      <button onclick="switchAdminTab('products')" id="tab-btn-products"
+        class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-white text-stone-600 hover:bg-stone-100 border border-stone-200">
+        <i class="fa-solid fa-gift mr-1.5"></i>四款禮盒品項與價格設定
+      </button>
+    </div>
+
+    <!-- SUB-TAB 1: ORDERS TABLE -->
+    <div id="admin-tab-orders" class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative max-w-xs w-full">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+          <input type="text" id="admin-order-search" oninput="renderAdminOrders()" placeholder="搜尋員工姓名或部門..."
+            class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-festive-red outline-none" />
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearAllOrdersConfirm()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-lg border border-rose-200 transition-colors">
+            <i class="fa-solid fa-trash-can mr-1"></i>清空所有訂單
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-stone-100/80 text-stone-600 border-b border-stone-200 text-xs uppercase">
+              <th class="py-3 px-4 font-bold">訂購時間</th>
+              <th class="py-3 px-4 font-bold">員工姓名</th>
+              <th class="py-3 px-4 font-bold text-right">補助額度</th>
+              <th id="th-prod-0" class="py-3 px-3 font-bold text-center bg-amber-50/50">品項1</th>
+              <th id="th-prod-1" class="py-3 px-3 font-bold text-center bg-amber-50/50">品項2</th>
+              <th id="th-prod-2" class="py-3 px-3 font-bold text-center bg-amber-50/50">品項3</th>
+              <th id="th-prod-3" class="py-3 px-3 font-bold text-center bg-amber-50/50">品項4</th>
+              <th class="py-3 px-4 font-bold text-right">總金額</th>
+              <th class="py-3 px-4 font-bold text-right text-festive-red">需自費</th>
+              <th class="py-3 px-4 font-bold text-center">操作</th>
+            </tr>
+          </thead>
+          <tbody id="admin-orders-tbody" class="divide-y divide-stone-100">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUB-TAB 2: EMPLOYEES & SUBSIDIES -->
+    <div id="admin-tab-employees" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Add / Batch Import Employee Card -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Single Add Form -->
+          <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
+            <h4 class="font-bold text-stone-800 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-user-plus text-festive-red"></i> 新增 / 更新單筆員工補助
+            </h4>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-stone-600 mb-1">員工姓名 *</label>
+                <input type="text" id="new-emp-name" placeholder="例如：李大華" class="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 outline-none focus:border-festive-red" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-stone-600 mb-1">部門（選填）</label>
+                  <input type="text" id="new-emp-dept" placeholder="例如：研發部" class="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 outline-none focus:border-festive-red" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-stone-600 mb-1">補助金額 (NT$) *</label>
+                  <input type="number" id="new-emp-subsidy" placeholder="1500" min="0" step="100" class="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 outline-none focus:border-festive-red" />
+                </div>
+              </div>
+              <button onclick="addOrUpdateEmployee()" class="w-full py-2.5 rounded-xl bg-festive-red hover:bg-festive-dark text-white font-bold text-sm transition-colors">
+                儲存員工資料
+              </button>
+            </div>
+          </div>
+
+          <!-- Batch Import Form -->
+          <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
+            <h4 class="font-bold text-stone-800 mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-file-import text-amber-600"></i> 批次匯入員工名單
+            </h4>
+            <p class="text-xs text-stone-500 mb-3">每行一筆，格式：<code class="bg-stone-100 px-1 rounded">姓名,補助金額,部門</code>（可直接從 Excel 複製兩三欄貼上）</p>
+            <textarea id="batch-emp-textarea" rows="4"
+              placeholder="周杰倫,2000,行銷部&#10;蔡依林,1800,設計部&#10;林俊傑,1500,業務部"
+              class="w-full p-3 text-xs font-mono rounded-xl border border-stone-200 outline-none focus:border-festive-red mb-3"></textarea>
+            <button onclick="batchImportEmployees()" class="w-full py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-sm transition-colors">
+              執行批次匯入
+            </button>
+          </div>
+        </div>
+
+        <!-- Employee List Table -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-stone-100 flex items-center justify-between">
+            <h4 class="font-bold text-stone-800">現有員工補助名冊</h4>
+            <button onclick="resetDefaultDataConfirm()" class="text-xs text-stone-500 hover:text-festive-red underline">
+              還原系統預設測試資料
+            </button>
+          </div>
+          <div class="overflow-x-auto max-h-[520px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="sticky top-0 bg-stone-100 text-stone-600 text-xs">
+                <tr>
+                  <th class="py-3 px-4">員工姓名</th>
+                  <th class="py-3 px-4">部門</th>
+                  <th class="py-3 px-4 text-right">2027 補助金額</th>
+                  <th class="py-3 px-4 text-center">訂購狀態</th>
+                  <th class="py-3 px-4 text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="admin-emps-tbody" class="divide-y divide-stone-100">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB 3: PRODUCTS SETTINGS -->
+    <div id="admin-tab-products" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div>
+          <h4 class="font-serif-title font-bold text-lg text-stone-800">編輯四款年節禮盒品項與單價</h4>
+          <p class="text-xs text-stone-500">修改後點擊「儲存禮盒設定」，員工前台將立即套用最新品名與單價。</p>
+        </div>
+        <button onclick="saveProductSettings()" class="px-5 py-2.5 rounded-xl bg-festive-red hover:bg-festive-dark text-white font-bold text-sm shadow">
+          <i class="fa-solid fa-floppy-disk mr-1.5"></i>儲存禮盒設定
+        </button>
+      </div>
+      <div id="admin-products-editor" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADMIN PASSWORD MODAL                                         -->
+  <!-- ===================================================================== -->
+  <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-amber-200">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-festive-red flex items-center justify-center mx-auto mb-3 text-xl">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h3 class="font-serif-title text-xl font-bold text-center text-stone-800">進入管理員後台</h3>
+      <p class="text-xs text-center text-stone-500 mt-1 mb-4">請輸入管理員密碼（預設測試密碼：<strong class="text-festive-red">1026</strong>）</p>
+      <input type="password" id="admin-pwd-input" placeholder="請輸入密碼..."
+        onkeydown="if(event.key==='Enter') verifyAdminPassword()"
+        class="w-full px-4 py-3 text-center text-lg tracking-widest rounded-xl border-2 border-stone-200 focus:border-festive-red outline-none mb-4" />
+      <div class="flex gap-2">
+        <button onclick="closeModal('admin-auth-modal')" class="flex-1 py-2.5 rounded-xl border border-stone-200 text-stone-600 font-semibold text-sm hover:bg-stone-50">
+          取消
+        </button>
+        <button onclick="verifyAdminPassword()" class="flex-1 py-2.5 rounded-xl bg-festive-red text-white font-bold text-sm hover:bg-festive-dark">
+          確認解鎖
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ORDER RECEIPT MODAL (訂單完成憑證)                            -->
+  <!-- ===================================================================== -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border-2 border-amber-400">
+      <div class="bg-gradient-to-r from-festive-dark via-festive-red to-festive-dark p-6 text-center text-white relative">
+        <div class="w-14 h-14 rounded-full bg-amber-400 text-festive-dark flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <h3 class="font-serif-title text-2xl font-bold text-amber-100">2027 禮盒訂購成功！</h3>
+        <p class="text-xs text-amber-200/90 mt-1" id="receipt-sync-status">訂單已寫入系統紀錄</p>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="bg-festive-cream p-4 rounded-xl border border-amber-200/80 text-sm space-y-2">
+          <div class="flex justify-between">
+            <span class="text-stone-500">訂購員工：</span>
+            <span id="receipt-name" class="font-bold text-stone-800"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-500">送出時間：</span>
+            <span id="receipt-time" class="text-stone-700 text-xs"></span>
+          </div>
+          <div class="border-t border-dashed border-amber-300 my-2 pt-2">
+            <p class="text-xs font-bold text-stone-500 mb-1.5">訂購禮盒明細：</p>
+            <div id="receipt-items" class="space-y-1 text-xs text-stone-700"></div>
+          </div>
+          <div class="border-t border-amber-300 pt-2 space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-stone-500">選購總金額：</span>
+              <span id="receipt-subtotal" class="font-semibold"></span>
+            </div>
+            <div class="flex justify-between text-xs text-emerald-700">
+              <span>員工補助折抵：</span>
+              <span id="receipt-subsidy" class="font-semibold"></span>
+            </div>
+            <div class="flex justify-between text-base font-bold text-festive-red pt-1">
+              <span>最終需自費金額：</span>
+              <span id="receipt-selfpay"></span>
+            </div>
+          </div>
+        </div>
+        <button onclick="closeModal('receipt-modal')" class="w-full py-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-sm">
+          完成並關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: GOOGLE SHEETS APPS SCRIPT SETUP GUIDE MODAL                  -->
+  <!-- ===================================================================== -->
+  <div id="gas-guide-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-stone-200 overflow-hidden">
+      <div class="bg-emerald-800 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-table text-emerald-300 text-xl"></i>
+          <h3 class="font-serif-title font-bold text-lg">Google Sheets 即時同步串接教學 (3 步驟)</h3>
+        </div>
+        <button onclick="closeModal('gas-guide-modal')" class="text-emerald-200 hover:text-white text-xl">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 text-sm text-stone-700">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <p class="font-bold text-emerald-900 mb-1">💡 運作原理說明</p>
+          <p class="text-xs text-emerald-800 leading-relaxed">
+            透過 Google 免費內建的 <strong>Apps Script</strong>，將您的 Google 試算表變成一個專屬接收端。設定完成後，每當員工在前台送出訂單，系統就會自動把最新完整訂單表格即時寫入您的 Google Sheet 中！
+          </p>
+        </div>
+
+        <ol class="list-decimal list-inside space-y-2 font-medium text-stone-800">
+          <li>開啟一個新的 <a href="https://sheets.new" target="_blank" class="text-emerald-700 underline font-bold">Google 試算表 (sheets.new)</a>。</li>
+          <li>點選上方選單列的 <strong>「擴充功能」 &rarr; 「Apps Script」</strong>。</li>
+          <li>刪除編輯器內的預設程式碼，貼上以下程式碼並按 <strong>Ctrl+S 儲存</strong>：</li>
+        </ol>
+
+        <div class="relative">
+          <button onclick="copyGasCode()" class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold text-xs shadow flex items-center gap-1">
+            <i class="fa-solid fa-copy"></i> 一鍵複製程式碼
+          </button>
+          <pre id="gas-code-block" class="bg-stone-900 text-emerald-300 p-4 rounded-xl text-xs overflow-x-auto font-mono leading-relaxed">function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var payload = JSON.parse(e.postData.contents);
+    
+    // 若為全量同步模式 (覆蓋更新整張表，確保與後台完全一致)
+    if (payload.mode === 'sync_all' && Array.isArray(payload.rows)) {
+      sheet.clearContents();
+      if (payload.rows.length > 0) {
+        sheet.getRange(1, 1, payload.rows.length, payload.rows[0].length)
+             .setValues(payload.rows);
+        // 凍結第一列標題並加粗
+        sheet.setFrozenRows(1);
+        sheet.getRange(1, 1, 1, payload.rows[0].length).setFontWeight("bold").setBackground("#FEF3C7");
+      }
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", count: payload.rows.length }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: "ok" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+        </div>
+
+        <ol start="4" class="list-decimal list-inside space-y-1.5 font-medium text-stone-800">
+          <li>點擊右上角藍色按鈕 <strong>「部署」 &rarr; 「新增部署作業」</strong>。</li>
+          <li>類型選擇 <strong>「網頁應用程式 (Web app)」</strong>，執行身分選「我」，誰可以存取請務必選擇 <strong>「所有人 (Anyone)」</strong>。</li>
+          <li>點擊「部署」並完成授權後，複製產生的 <strong>網頁應用程式網址 (URL)</strong>，貼回本系統後台的「Google Sheet 即時同步網址」欄位即可！</li>
+        </ol>
+      </div>
+
+      <div class="px-6 py-3.5 bg-stone-50 border-t border-stone-200 flex justify-end">
+        <button onclick="closeModal('gas-guide-modal')" class="px-5 py-2 rounded-xl bg-emerald-700 text-white font-bold text-sm hover:bg-emerald-800">
+          我瞭解了
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-amber-200/60 bg-white/70 py-5 text-center text-xs text-stone-500">
+    <p>2027 歲次丁未・企業員工新春年節禮盒福利訂購系統 &copy; 福委會專屬平台</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. DEFAULT DATA & STATE INITIALIZATION
+    // -------------------------------------------------------------------------
+    const STORAGE_KEYS = {
+      PRODUCTS: 'cny2027_products_v1',
+      EMPLOYEES: 'cny2027_employees_v1',
+      ORDERS: 'cny2027_orders_v1',
+      WEBHOOK: 'cny2027_gsheet_webhook_v1'
+    };
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 'p1',
+        name: '頂級烏魚子干貝雙享禮盒',
+        price: 1280,
+        desc: '嚴選野生一口吃炙燒烏魚子搭配北海道干貝XO醬，尊榮大方年節首選。',
+        tag: '人氣旗艦款',
+        color: 'from-red-800 to-amber-700',
+        icon: 'fa-crown'
+      },
+      {
+        id: 'p2',
+        name: '京都宇治抹茶手作蛋捲禮盒',
+        price: 680,
+        desc: '採用日本宇治一番茶粉與放牧土雞蛋手工厚捲，茶香濃郁酥脆不甜膩。',
+        tag: '職人手作',
+        color: 'from-emerald-800 to-teal-700',
+        icon: 'fa-leaf'
+      },
+      {
+        id: 'p3',
+        name: '阿里山高山烏龍茶與鳳梨酥禮盒',
+        price: 880,
+        desc: '海拔1400公尺清香烏龍茶葉，佐以台灣土鳳梨金磚酥，茶點絕配。',
+        tag: '經典茶點',
+        color: 'from-amber-700 to-yellow-600',
+        icon: 'fa-mug-hot'
+      },
+      {
+        id: 'p4',
+        name: '法式堅果塔與綜合牛軋糖禮盒',
+        price: 550,
+        desc: '低溫烘焙夏威夷豆楓糖塔與蔓越莓杏仁牛軋糖，老少咸宜甜蜜滿分。',
+        tag: '超值推薦',
+        color: 'from-rose-700 to-orange-600',
+        icon: 'fa-cookie-bite'
+      }
+    ];
+
+    const DEFAULT_EMPLOYEES = [
+      { name: '王小明', dept: '研發部', subsidy: 1500 },
+      { name: '陳美玲', dept: '人資部', subsidy: 2000 },
+      { name: '林志豪', dept: '業務部', subsidy: 1000 },
+      { name: '張雅婷', dept: '行銷部', subsidy: 1500 },
+      { name: '黃建國', dept: '財務部', subsidy: 2000 },
+      { name: '吳佳穎', dept: '設計部', subsidy: 1200 }
+    ];
+
+    const DEFAULT_ORDERS = [
+      {
+        id: 'ord_demo_1',
+        timestamp: '2026-12-11 10:15:22',
+        empName: '陳美玲',
+        dept: '人資部',
+        subsidy: 2000,
+        quantities: { p1: 1, p2: 1, p3: 0, p4: 0 },
+        subtotal: 1960,
+        subsidyUsed: 1960,
+        selfPay: 0,
+        note: '台北總部領取'
+      },
+      {
+        id: 'ord_demo_2',
+        timestamp: '2026-12-11 11:30:05',
+        empName: '林志豪',
+        dept: '業務部',
+        subsidy: 1000,
+        quantities: { p1: 1, p2: 0, p3: 0, p4: 1 },
+        subtotal: 1830,
+        subsidyUsed: 1000,
+        selfPay: 830,
+        note: '需附兩個紙袋'
+      }
+    ];
+
+    // Application Runtime State
+    let products = [];
+    let employees = [];
+    let orders = [];
+    let webhookUrl = '';
+    let isAdminUnlocked = false;
+
+    // Frontend Cart State
+    let selectedEmployee = null; // { name, dept, subsidy }
+    let cartQuantities = { p1: 0, p2: 0, p3: 0, p4: 0 };
+
+    // -------------------------------------------------------------------------
+    // 2. INITIALIZATION & STORAGE HELPERS
+    // -------------------------------------------------------------------------
+    function initApp() {
+      try {
+        const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+        const savedEmployees = localStorage.getItem(STORAGE_KEYS.EMPLOYEES);
+        const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+        const savedWebhook = localStorage.getItem(STORAGE_KEYS.WEBHOOK);
+
+        products = savedProducts ? JSON.parse(savedProducts) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        employees = savedEmployees ? JSON.parse(savedEmployees) : JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+        orders = savedOrders ? JSON.parse(savedOrders) : JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+        webhookUrl = savedWebhook || '';
+      } catch (e) {
+        console.error('Storage load error:', e);
+        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+        orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+      }
+
+      document.getElementById('gsheet-webhook-input').value = webhookUrl;
+      updateWebhookHeaderBadge();
+
+      renderEmployeeDatalistAndChips();
+      renderGiftCards();
+      recalculateTotals();
+    }
+
+    function saveAllToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+        localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(employees));
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+      } catch (e) {
+        showToast('儲存資料至瀏覽器時發生錯誤', 'error');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. FRONTEND: EMPLOYEE VERIFICATION & SUBSIDY LOGIC
+    // -------------------------------------------------------------------------
+    function renderEmployeeDatalistAndChips() {
+      const datalist = document.getElementById('employee-datalist');
+      const chipsContainer = document.getElementById('quick-emp-chips');
+
+      datalist.innerHTML = employees.map(emp =>
+        `<option value="${emp.name}">${emp.name} (${emp.dept || '員工'} - 補助 $${emp.subsidy.toLocaleString()})</option>`
+      ).join('');
+
+      // Show up to 5 employees as quick clickable test buttons
+      chipsContainer.innerHTML = employees.slice(0, 5).map(emp => `
+        <button type="button" onclick="selectQuickEmployee('${emp.name}')"
+          class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 transition-colors font-medium">
+          ${emp.name} <span class="text-amber-600">($${emp.subsidy.toLocaleString()})</span>
+        </button>
+      `).join('');
+    }
+
+    function selectQuickEmployee(name) {
+      const input = document.getElementById('emp-name-input');
+      input.value = name;
+      handleEmployeeInput(name);
+    }
+
+    function handleEmployeeInput(rawVal) {
+      const val = rawVal.trim();
+      const clearBtn = document.getElementById('clear-emp-btn');
+      clearBtn.classList.toggle('hidden', val.length === 0);
+
+      const found = employees.find(e => e.name.toLowerCase() === val.toLowerCase());
+      const statusBox = document.getElementById('subsidy-status-box');
+      const emptyState = document.getElementById('subsidy-empty-state');
+      const emptyTitle = document.getElementById('subsidy-empty-title');
+      const emptyDesc = document.getElementById('subsidy-empty-desc');
+      const activeState = document.getElementById('subsidy-active-state');
+      const existingNotice = document.getElementById('existing-order-notice');
+
+      if (found) {
+        selectedEmployee = found;
+        statusBox.className = 'lg:w-96 rounded-2xl p-5 border-2 border-amber-400 bg-gradient-to-br from-amber-50 to-orange-50/60 shadow-sm transition-all';
+        emptyState.classList.add('hidden');
+        activeState.classList.remove('hidden');
+
+        document.getElementById('verified-emp-name').textContent = found.name;
+        document.getElementById('verified-emp-subsidy').textContent = `$${found.subsidy.toLocaleString()}`;
+        document.getElementById('emp-dept-badge').textContent = found.dept || '正式員工';
+
+        // Check if employee already has an existing order
+        const prevOrder = orders.find(o => o.empName === found.name);
+        if (prevOrder) {
+          existingNotice.classList.remove('hidden');
+          document.getElementById('submit-btn-text').textContent = '更新覆蓋我的 2027 禮盒訂單';
+        } else {
+          existingNotice.classList.add('hidden');
+          document.getElementById('submit-btn-text').textContent = '確認送出 2027 禮盒訂單';
+        }
+      } else {
+        selectedEmployee = null;
+        emptyState.classList.remove('hidden');
+        activeState.classList.add('hidden');
+        document.getElementById('submit-btn-text').textContent = '確認送出 2027 禮盒訂單';
+
+        if (val.length > 0) {
+          statusBox.className = 'lg:w-96 rounded-2xl p-5 border-2 border-dashed border-rose-300 bg-rose-50/70 transition-all';
+          emptyTitle.textContent = '請找Jency核對資料';
+          emptyTitle.className = 'text-sm font-bold text-rose-700';
+          emptyDesc.textContent = `查無「${val}」的補助名單，請聯繫 Jency 確認`;
+          emptyDesc.className = 'text-xs text-rose-600 mt-0.5';
+        } else {
+          statusBox.className = 'lg:w-96 rounded-2xl p-5 border-2 border-dashed border-stone-200 bg-stone-50/80 transition-all';
+          emptyTitle.textContent = '尚未驗證員工身分';
+          emptyTitle.className = 'text-sm font-medium text-stone-600';
+          emptyDesc.textContent = '輸入姓名後立即顯示專屬補助金額';
+          emptyDesc.className = 'text-xs text-stone-400 mt-0.5';
+        }
+      }
+
+      recalculateTotals();
+    }
+
+    function clearEmployeeSelection() {
+      document.getElementById('emp-name-input').value = '';
+      handleEmployeeInput('');
+    }
+
+    function loadExistingOrderIntoCart() {
+      if (!selectedEmployee) return;
+      const prevOrder = orders.find(o => o.empName === selectedEmployee.name);
+      if (!prevOrder) return;
+
+      cartQuantities = { ...prevOrder.quantities };
+      renderGiftCards();
+      recalculateTotals();
+      showToast(`已載入「${selectedEmployee.name}」先前的訂購數量`, 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. FRONTEND: GIFT BOXES & LIVE CALCULATION
+    // -------------------------------------------------------------------------
+    function getGiftSvgIllustration(index) {
+      const svgs = [
+        // Box 1: Luxury Gold & Red Abalone/Mullet Roe Box
+        `<svg viewBox="0 0 200 120" class="w-full h-full">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#991B1B"/><stop offset="100%" stop-color="#450A0A"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="120" fill="url(#g1)"/>
+          <circle cx="165" cy="25" r="45" fill="#F59E0B" fill-opacity="0.15"/>
+          <rect x="48" y="26" width="104" height="68" rx="10" fill="#B91C1C" stroke="#FBBF24" stroke-width="2.5"/>
+          <path d="M100 26 V94 M48 60 H152" stroke="#FBBF24" stroke-width="4"/>
+          <circle cx="100" cy="60" r="14" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+          <text x="100" y="64" text-anchor="middle" font-size="11" font-weight="bold" fill="#78350F">御品</text>
+        </svg>`,
+        // Box 2: Uji Matcha Egg Rolls
+        `<svg viewBox="0 0 200 120" class="w-full h-full">
+          <defs>
+            <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#065F46"/><stop offset="100%" stop-color="#022C22"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="120" fill="url(#g2)"/>
+          <circle cx="35" cy="95" r="40" fill="#34D399" fill-opacity="0.15"/>
+          <rect x="52" y="28" width="96" height="64" rx="10" fill="#047857" stroke="#A7F3D0" stroke-width="2"/>
+          <rect x="68" y="44" width="64" height="10" rx="5" fill="#FDE68A"/>
+          <rect x="68" y="58" width="64" height="10" rx="5" fill="#FCD34D"/>
+          <rect x="68" y="72" width="64" height="10" rx="5" fill="#F59E0B"/>
+          <circle cx="142" cy="36" r="12" fill="#FEF3C7"/>
+          <text x="142" y="40" text-anchor="middle" font-size="9" font-weight="bold" fill="#065F46">宇治</text>
+        </svg>`,
+        // Box 3: Alishan Oolong Tea & Pineapple Cake
+        `<svg viewBox="0 0 200 120" class="w-full h-full">
+          <defs>
+            <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#B45309"/><stop offset="100%" stop-color="#78350F"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="120" fill="url(#g3)"/>
+          <path d="M0 95 Q60 65 120 90 T200 80 V120 H0 Z" fill="#F59E0B" fill-opacity="0.25"/>
+          <rect x="46" y="26" width="50" height="68" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="104" y="26" width="50" height="68" rx="8" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+          <text x="71" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400E">高山茶</text>
+          <text x="129" y="64" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400E">金磚酥</text>
+        </svg>`,
+        // Box 4: French Nut Tart & Nougat
+        `<svg viewBox="0 0 200 120" class="w-full h-full">
+          <defs>
+            <linearGradient id="g4" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#9F1239"/><stop offset="100%" stop-color="#881337"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="120" fill="url(#g4)"/>
+          <circle cx="100" cy="60" r="44" fill="#FDA4AF" fill-opacity="0.18"/>
+          <rect x="50" y="28" width="100" height="64" rx="12" fill="#FFF1F2" stroke="#F43F5E" stroke-width="2.5"/>
+          <circle cx="82" cy="60" r="16" fill="#F59E0B"/>
+          <circle cx="118" cy="60" r="16" fill="#D97706"/>
+          <text x="82" y="64" text-anchor="middle" font-size="9" font-weight="bold" fill="#FFF">堅果塔</text>
+          <text x="118" y="64" text-anchor="middle" font-size="9" font-weight="bold" fill="#FFF">牛軋糖</text>
+        </svg>`
+      ];
+      return svgs[index % svgs.length];
+    }
+
+    function renderGiftCards() {
+      const grid = document.getElementById('gift-cards-grid');
+      grid.innerHTML = products.map((prod, idx) => {
+        const qty = cartQuantities[prod.id] || 0;
+        const isSelected = qty > 0;
+        return `
+          <div class="bg-white rounded-2xl overflow-hidden border-2 transition-all flex flex-col justify-between ${isSelected ? 'border-festive-red shadow-md ring-2 ring-festive-red/10' : 'border-stone-200/90 hover:border-amber-300 shadow-xs'}">
+            <div>
+              <!-- SVG Header Banner -->
+              <div class="relative h-32 w-full overflow-hidden">
+                ${getGiftSvgIllustration(idx)}
+                <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/55 text-amber-200 backdrop-blur-xs border border-amber-300/30">
+                  ${prod.tag || '精選禮盒'}
+                </span>
+                ${isSelected ? `<span class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-festive-dark shadow">已選 ${qty} 盒</span>` : ''}
+              </div>
+
+              <!-- Content -->
+              <div class="p-4">
+                <div class="flex items-start justify-between gap-2 mb-1.5">
+                  <h3 class="font-serif-title font-bold text-base sm:text-lg text-stone-800 leading-snug">${prod.name}</h3>
+                </div>
+                <p class="text-xs text-stone-500 leading-relaxed line-clamp-2 min-h-[2.25rem]">${prod.desc}</p>
+              </div>
+            </div>
+
+            <!-- Price & Quantity Stepper -->
+            <div class="px-4 pb-4 pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] text-stone-400 block">福利價</span>
+                <span class="text-xl font-black text-festive-red font-serif-title">$${prod.price.toLocaleString()}</span>
+              </div>
+
+              <div class="flex items-center bg-stone-100 rounded-xl p-1 border border-stone-200">
+                <button type="button" onclick="updateQuantity('${prod.id}', -1)"
+                  class="w-8 h-8 rounded-lg bg-white hover:bg-red-50 text-stone-700 hover:text-festive-red font-bold flex items-center justify-center shadow-2xs transition-colors">
+                  <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <input type="number" min="0" max="99" value="${qty}"
+                  onchange="setQuantityDirect('${prod.id}', this.value)"
+                  class="w-11 text-center font-bold text-stone-800 bg-transparent outline-none text-sm" />
+                <button type="button" onclick="updateQuantity('${prod.id}', 1)"
+                  class="w-8 h-8 rounded-lg bg-festive-red hover:bg-festive-dark text-white font-bold flex items-center justify-center shadow-2xs transition-colors">
+                  <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateQuantity(prodId, delta) {
+      const current = cartQuantities[prodId] || 0;
+      const next = Math.max(0, Math.min(99, current + delta));
+      cartQuantities[prodId] = next;
+      renderGiftCards();
+      recalculateTotals();
+    }
+
+    function setQuantityDirect(prodId, rawVal) {
+      let val = parseInt(rawVal, 10);
+      if (isNaN(val) || val < 0) val = 0;
+      if (val > 99) val = 99;
+      cartQuantities[prodId] = val;
+      renderGiftCards();
+      recalculateTotals();
+    }
+
+    function resetQuantities() {
+      products.forEach(p => { cartQuantities[p.id] = 0; });
+      renderGiftCards();
+      recalculateTotals();
+    }
+
+    function recalculateTotals() {
+      let subtotal = 0;
+      let totalBoxes = 0;
+      const listContainer = document.getElementById('summary-items-list');
+      const selectedRows = [];
+
+      products.forEach(p => {
+        const qty = cartQuantities[p.id] || 0;
+        if (qty > 0) {
+          const itemTotal = qty * p.price;
+          subtotal += itemTotal;
+          totalBoxes += qty;
+          selectedRows.push(`
+            <div class="flex items-center justify-between text-xs bg-stone-50 px-3 py-2 rounded-lg border border-stone-100">
+              <div class="pr-2">
+                <span class="font-bold text-stone-800">${p.name}</span>
+                <span class="text-stone-400 block">$${p.price.toLocaleString()} × ${qty} 盒</span>
+              </div>
+              <span class="font-bold text-stone-800 shrink-0">$${itemTotal.toLocaleString()}</span>
+            </div>
+          `);
+        }
+      });
+
+      if (selectedRows.length === 0) {
+        listContainer.innerHTML = `
+          <div class="text-center py-6 text-stone-400 text-xs bg-stone-50/70 rounded-xl border border-dashed border-stone-200">
+            <i class="fa-solid fa-basket-shopping text-lg mb-1 block text-stone-300"></i>
+            尚未選擇任何禮盒，請從左側增減數量
+          </div>
+        `;
+      } else {
+        listContainer.innerHTML = selectedRows.join('');
+      }
+
+      document.getElementById('total-boxes-badge').textContent = `共 ${totalBoxes} 盒`;
+      document.getElementById('calc-subtotal').textContent = `$${subtotal.toLocaleString()}`;
+
+      // Calculate Subsidy Deduction & Final Self-Pay
+      const empSubsidy = selectedEmployee ? selectedEmployee.subsidy : 0;
+      const actualDeducted = Math.min(subtotal, empSubsidy);
+      const selfPay = Math.max(0, subtotal - empSubsidy);
+      const unusedSubsidy = Math.max(0, empSubsidy - subtotal);
+
+      document.getElementById('calc-subsidy-deduct').textContent = selectedEmployee
+        ? `-$${actualDeducted.toLocaleString()}`
+        : '-$0';
+
+      document.getElementById('calc-self-pay').textContent = `$${selfPay.toLocaleString()}`;
+
+      // Toggle informative notices
+      const unusedNote = document.getElementById('unused-subsidy-note');
+      const exceedNote = document.getElementById('exceed-subsidy-note');
+
+      if (selectedEmployee && subtotal > 0 && unusedSubsidy > 0) {
+        unusedNote.classList.remove('hidden');
+        document.getElementById('calc-unused-amount').textContent = `$${unusedSubsidy.toLocaleString()}`;
+      } else {
+        unusedNote.classList.add('hidden');
+      }
+
+      if (selectedEmployee && selfPay > 0) {
+        exceedNote.classList.remove('hidden');
+        document.getElementById('calc-exceed-amount').textContent = `$${selfPay.toLocaleString()}`;
+      } else {
+        exceedNote.classList.add('hidden');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. SUBMIT ORDER & AUTO SYNC TO GOOGLE SHEETS
+    // -------------------------------------------------------------------------
+    async function submitOrder() {
+      const rawName = document.getElementById('emp-name-input').value.trim();
+      if (!rawName) {
+        showToast('請先輸入您的員工姓名！', 'error');
+        document.getElementById('emp-name-input').focus();
+        return;
+      }
+
+      if (!selectedEmployee) {
+        showToast('請找Jency核對資料', 'error');
+        return;
+      }
+
+      let subtotal = 0;
+      let totalBoxes = 0;
+      products.forEach(p => {
+        const q = cartQuantities[p.id] || 0;
+        subtotal += q * p.price;
+        totalBoxes += q;
+      });
+
+      if (totalBoxes === 0) {
+        showToast('請至少選擇 1 盒年節禮盒再送出訂單！', 'error');
+        return;
+      }
+
+      const subsidyUsed = Math.min(subtotal, selectedEmployee.subsidy);
+      const selfPay = Math.max(0, subtotal - selectedEmployee.subsidy);
+
+      const now = new Date();
+      const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+      const orderRecord = {
+        id: 'ord_' + Date.now(),
+        timestamp,
+        empName: selectedEmployee.name,
+        dept: selectedEmployee.dept || '',
+        subsidy: selectedEmployee.subsidy,
+        quantities: { ...cartQuantities },
+        subtotal,
+        subsidyUsed,
+        selfPay
+      };
+
+      // Replace existing order by same employee or add new
+      const existingIdx = orders.findIndex(o => o.empName === selectedEmployee.name);
+      if (existingIdx >= 0) {
+        orders[existingIdx] = orderRecord;
+      } else {
+        orders.unshift(orderRecord);
+      }
+
+      saveAllToStorage();
+      handleEmployeeInput(selectedEmployee.name); // Refresh UI badge
+
+      // Populate Receipt Modal
+      document.getElementById('receipt-name').textContent = `${orderRecord.empName} (${orderRecord.dept || '員工'})`;
+      document.getElementById('receipt-time').textContent = orderRecord.timestamp;
+      document.getElementById('receipt-subtotal').textContent = `$${orderRecord.subtotal.toLocaleString()}`;
+      document.getElementById('receipt-subsidy').textContent = `-$${orderRecord.subsidyUsed.toLocaleString()}`;
+      document.getElementById('receipt-selfpay').textContent = `$${orderRecord.selfPay.toLocaleString()}`;
+
+      const receiptItemsHtml = products
+        .filter(p => (orderRecord.quantities[p.id] || 0) > 0)
+        .map(p => `<div class="flex justify-between"><span>${p.name} × ${orderRecord.quantities[p.id]}</span><span>$${(p.price * orderRecord.quantities[p.id]).toLocaleString()}</span></div>`)
+        .join('');
+      document.getElementById('receipt-items').innerHTML = receiptItemsHtml;
+
+      const receiptSyncText = document.getElementById('receipt-sync-status');
+      if (webhookUrl) {
+        receiptSyncText.textContent = '正在即時同步至 Google Sheet...';
+        openModal('receipt-modal');
+        const ok = await syncAllToGoogleSheet(false);
+        receiptSyncText.textContent = ok
+          ? '✓ 已即時同步更新至 Google Sheet 雲端試算表！'
+          : '已儲存於本機（Google Sheet 連線異常，請檢查網址）';
+      } else {
+        receiptSyncText.textContent = '✓ 訂單已成功儲存至系統後台';
+        openModal('receipt-modal');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. MODE SWITCHING & ADMIN AUTHENTICATION
+    // -------------------------------------------------------------------------
+    function switchMode(mode) {
+      const frontView = document.getElementById('frontend-view');
+      const adminView = document.getElementById('admin-view');
+      const frontBtn = document.getElementById('nav-frontend-btn');
+      const adminBtn = document.getElementById('nav-admin-btn');
+
+      if (mode === 'frontend') {
+        frontView.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        frontBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-amber-400 text-festive-dark shadow';
+        adminBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-amber-100 hover:text-white hover:bg-white/10';
+        renderEmployeeDatalistAndChips();
+        renderGiftCards();
+        recalculateTotals();
+      } else {
+        frontView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        adminBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-amber-400 text-festive-dark shadow';
+        frontBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-amber-100 hover:text-white hover:bg-white/10';
+        refreshAdminDashboard();
+      }
+    }
+
+    function requestAdminAccess() {
+      if (isAdminUnlocked) {
+        switchMode('admin');
+      } else {
+        document.getElementById('admin-pwd-input').value = '';
+        openModal('admin-auth-modal');
+        setTimeout(() => document.getElementById('admin-pwd-input').focus(), 100);
+      }
+    }
+
+    function verifyAdminPassword() {
+      const pwd = document.getElementById('admin-pwd-input').value.trim();
+      if (pwd === '1026') {
+        isAdminUnlocked = true;
+        closeModal('admin-auth-modal');
+        switchMode('admin');
+        showToast('已解鎖進入管理員後台', 'success');
+      } else {
+        showToast('密碼錯誤！預設測試密碼為 1026', 'error');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. ADMIN BACKEND RENDERING & MANAGEMENT
+    // -------------------------------------------------------------------------
+    function refreshAdminDashboard() {
+      // Update KPI Cards
+      const orderedCount = orders.length;
+      const totalEmpCount = employees.length;
+      const rate = totalEmpCount > 0 ? Math.round((orderedCount / totalEmpCount) * 100) : 0;
+
+      let totalBoxes = 0;
+      let grossAmount = 0;
+      let totalSubsidyUsed = 0;
+      let totalSelfPay = 0;
+
+      const productTotals = { p1: 0, p2: 0, p3: 0, p4: 0 };
+
+      orders.forEach(o => {
+        grossAmount += o.subtotal;
+        totalSubsidyUsed += o.subsidyUsed;
+        totalSelfPay += o.selfPay;
+        products.forEach(p => {
+          const q = o.quantities[p.id] || 0;
+          productTotals[p.id] = (productTotals[p.id] || 0) + q;
+          totalBoxes += q;
+        });
+      });
+
+      document.getElementById('kpi-order-count').textContent = `${orderedCount} / ${totalEmpCount} 人`;
+      document.getElementById('kpi-order-rate').textContent = `訂購達成率 ${rate}%`;
+      document.getElementById('kpi-total-boxes').textContent = `${totalBoxes} 盒`;
+      document.getElementById('kpi-gross-amount').textContent = `$${grossAmount.toLocaleString()}`;
+      document.getElementById('kpi-subsidy-used').textContent = `$${totalSubsidyUsed.toLocaleString()}`;
+      document.getElementById('kpi-self-pay').textContent = `$${totalSelfPay.toLocaleString()}`;
+
+      document.getElementById('tab-orders-count').textContent = orderedCount;
+      document.getElementById('tab-emps-count').textContent = totalEmpCount;
+
+      // Render Product Demand Cards
+      const prodStatsEl = document.getElementById('admin-product-stats');
+      prodStatsEl.innerHTML = products.map((p, idx) => {
+        const count = productTotals[p.id] || 0;
+        // Update table header names dynamically too
+        const th = document.getElementById(`th-prod-${idx}`);
+        if (th) th.textContent = p.name.length > 8 ? p.name.slice(0, 8) + '…' : p.name;
+
+        return `
+          <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-between">
+            <div class="pr-2">
+              <span class="text-[11px] font-bold text-amber-700">品項 ${idx + 1}・$${p.price.toLocaleString()}</span>
+              <p class="text-xs font-bold text-stone-800 line-clamp-1" title="${p.name}">${p.name}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-xl font-black text-festive-red">${count}</span>
+              <span class="text-xs text-stone-500">盒</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderAdminOrders();
+      renderAdminEmployees();
+      renderAdminProductsEditor();
+    }
+
+    function switchAdminTab(tabName) {
+      ['orders', 'employees', 'products'].forEach(t => {
+        const panel = document.getElementById(`admin-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = 'admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-festive-red text-white shadow-sm';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-white text-stone-600 hover:bg-stone-100 border border-stone-200';
+        }
+      });
+    }
+
+    function renderAdminOrders() {
+      const keyword = (document.getElementById('admin-order-search').value || '').trim().toLowerCase();
+      const tbody = document.getElementById('admin-orders-tbody');
+
+      const filtered = orders.filter(o =>
+        o.empName.toLowerCase().includes(keyword) ||
+        (o.dept && o.dept.toLowerCase().includes(keyword))
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-stone-400">目前尚無符合條件的訂單紀錄</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => `
+        <tr class="hover:bg-amber-50/40 transition-colors">
+          <td class="py-3 px-4 text-xs text-stone-500 whitespace-nowrap">${o.timestamp}</td>
+          <td class="py-3 px-4 font-bold text-stone-800 whitespace-nowrap">
+            ${o.empName}
+            <span class="block text-[11px] font-normal text-stone-400">${o.dept || ''}</span>
+          </td>
+          <td class="py-3 px-4 text-right font-medium text-emerald-700 whitespace-nowrap">$${o.subsidy.toLocaleString()}</td>
+          <td class="py-3 px-3 text-center font-bold bg-amber-50/30">${o.quantities.p1 || 0}</td>
+          <td class="py-3 px-3 text-center font-bold bg-amber-50/30">${o.quantities.p2 || 0}</td>
+          <td class="py-3 px-3 text-center font-bold bg-amber-50/30">${o.quantities.p3 || 0}</td>
+          <td class="py-3 px-3 text-center font-bold bg-amber-50/30">${o.quantities.p4 || 0}</td>
+          <td class="py-3 px-4 text-right font-bold text-stone-800 whitespace-nowrap">$${o.subtotal.toLocaleString()}</td>
+          <td class="py-3 px-4 text-right font-extrabold text-festive-red whitespace-nowrap">$${o.selfPay.toLocaleString()}</td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            <button onclick="deleteOrder('${o.id}')" title="刪除此訂單" class="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function deleteOrder(orderId) {
+      orders = orders.filter(o => o.id !== orderId);
+      saveAllToStorage();
+      refreshAdminDashboard();
+      showToast('已刪除該筆訂單紀錄', 'info');
+      if (webhookUrl) syncAllToGoogleSheet(false);
+    }
+
+    function clearAllOrdersConfirm() {
+      if (orders.length === 0) return;
+      orders = [];
+      saveAllToStorage();
+      refreshAdminDashboard();
+      showToast('已清空所有訂單紀錄', 'info');
+      if (webhookUrl) syncAllToGoogleSheet(false);
+    }
+
+    // Employee Management
+    function renderAdminEmployees() {
+      const tbody = document.getElementById('admin-emps-tbody');
+      tbody.innerHTML = employees.map((emp, idx) => {
+        const hasOrdered = orders.some(o => o.empName === emp.name);
+        return `
+          <tr class="hover:bg-stone-50">
+            <td class="py-2.5 px-4 font-bold text-stone-800">${emp.name}</td>
+            <td class="py-2.5 px-4 text-xs text-stone-500">${emp.dept || '-'}</td>
+            <td class="py-2.5 px-4 text-right font-bold text-emerald-700">$${emp.subsidy.toLocaleString()}</td>
+            <td class="py-2.5 px-4 text-center">
+              ${hasOrdered
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">已訂購</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-stone-100 text-stone-500">未訂購</span>'}
+            </td>
+            <td class="py-2.5 px-4 text-center">
+              <button onclick="deleteEmployee(${idx})" class="text-stone-400 hover:text-rose-600 p-1">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addOrUpdateEmployee() {
+      const name = document.getElementById('new-emp-name').value.trim();
+      const dept = document.getElementById('new-emp-dept').value.trim();
+      const subsidy = parseInt(document.getElementById('new-emp-subsidy').value, 10);
+
+      if (!name || isNaN(subsidy) || subsidy < 0) {
+        showToast('請輸入正確的員工姓名與補助金額！', 'error');
+        return;
+      }
+
+      const idx = employees.findIndex(e => e.name === name);
+      if (idx >= 0) {
+        employees[idx] = { name, dept, subsidy };
+        showToast(`已更新「${name}」的補助金額為 $${subsidy.toLocaleString()}`, 'success');
+      } else {
+        employees.push({ name, dept, subsidy });
+        showToast(`已新增員工「${name}」`, 'success');
+      }
+
+      document.getElementById('new-emp-name').value = '';
+      document.getElementById('new-emp-dept').value = '';
+      document.getElementById('new-emp-subsidy').value = '';
+
+      saveAllToStorage();
+      refreshAdminDashboard();
+    }
+
+    function batchImportEmployees() {
+      const raw = document.getElementById('batch-emp-textarea').value.trim();
+      if (!raw) {
+        showToast('請先貼上員工名單資料！', 'error');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/);
+      let count = 0;
+      lines.forEach(line => {
+        const parts = line.split(/[,，\t]+/).map(s => s.trim());
+        if (parts.length >= 2 && parts[0]) {
+          const name = parts[0];
+          const subsidy = parseInt(parts[1].replace(/[^0-9]/g, ''), 10);
+          const dept = parts[2] || '';
+          if (!isNaN(subsidy)) {
+            const idx = employees.findIndex(e => e.name === name);
+            if (idx >= 0) {
+              employees[idx] = { name, dept, subsidy };
+            } else {
+              employees.push({ name, dept, subsidy });
+            }
+            count++;
+          }
+        }
+      });
+
+      if (count > 0) {
+        document.getElementById('batch-emp-textarea').value = '';
+        saveAllToStorage();
+        refreshAdminDashboard();
+        showToast(`成功匯入 / 更新 ${count} 筆員工補助資料！`, 'success');
+      } else {
+        showToast('格式無法辨識，請確認每行包含「姓名,補助金額」', 'error');
+      }
+    }
+
+    function deleteEmployee(idx) {
+      const removed = employees.splice(idx, 1);
+      saveAllToStorage();
+      refreshAdminDashboard();
+      showToast(`已移除員工「${removed[0].name}」`, 'info');
+    }
+
+    // Products Settings Editor
+    function renderAdminProductsEditor() {
+      const container = document.getElementById('admin-products-editor');
+      container.innerHTML = products.map((p, idx) => `
+        <div class="p-4 rounded-xl border border-stone-200 bg-stone-50/60 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-festive-red text-white">禮盒品項 ${idx + 1}</span>
+            <span class="text-xs text-stone-400">ID: ${p.id}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">禮盒名稱</label>
+              <input type="text" id="edit-prod-name-${idx}" value="${p.name}"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-festive-red" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">單價 (NT$)</label>
+              <input type="number" id="edit-prod-price-${idx}" value="${p.price}" min="0"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-festive-red font-bold text-festive-red" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">內容物簡介</label>
+            <input type="text" id="edit-prod-desc-${idx}" value="${p.desc}"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-stone-200 bg-white outline-none focus:border-festive-red" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveProductSettings() {
+      products.forEach((p, idx) => {
+        const newName = document.getElementById(`edit-prod-name-${idx}`).value.trim();
+        const newPrice = parseInt(document.getElementById(`edit-prod-price-${idx}`).value, 10);
+        const newDesc = document.getElementById(`edit-prod-desc-${idx}`).value.trim();
+
+        if (newName) p.name = newName;
+        if (!isNaN(newPrice) && newPrice >= 0) p.price = newPrice;
+        p.desc = newDesc;
+      });
+
+      saveAllToStorage();
+      refreshAdminDashboard();
+      showToast('四款禮盒品項與單價設定已更新！', 'success');
+    }
+
+    function resetDefaultDataConfirm() {
+      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+      employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+      orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+      saveAllToStorage();
+      refreshAdminDashboard();
+      showToast('已還原為系統預設測試資料', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. GOOGLE SHEETS REAL-TIME SYNC & CSV / CLIPBOARD EXPORT
+    // -------------------------------------------------------------------------
+    function buildExportMatrix() {
+      const headers = [
+        '訂購時間',
+        '員工姓名',
+        '部門',
+        '專屬補助額度',
+        `${products[0].name} ($${products[0].price})`,
+        `${products[1].name} ($${products[1].price})`,
+        `${products[2].name} ($${products[2].price})`,
+        `${products[3].name} ($${products[3].price})`,
+        '禮盒總盒數',
+        '選購總金額',
+        '實際補助折抵',
+        '最終需自費金額'
+      ];
+
+      const rows = orders.map(o => {
+        const q0 = o.quantities.p1 || 0;
+        const q1 = o.quantities.p2 || 0;
+        const q2 = o.quantities.p3 || 0;
+        const q3 = o.quantities.p4 || 0;
+        return [
+          o.timestamp,
+          o.empName,
+          o.dept || '',
+          o.subsidy,
+          q0,
+          q1,
+          q2,
+          q3,
+          q0 + q1 + q2 + q3,
+          o.subtotal,
+          o.subsidyUsed,
+          o.selfPay
+        ];
+      });
+
+      return [headers, ...rows];
+    }
+
+    function saveWebhookUrl(url, showMsg = false) {
+      webhookUrl = (url || '').trim();
+      localStorage.setItem(STORAGE_KEYS.WEBHOOK, webhookUrl);
+      updateWebhookHeaderBadge();
+      if (showMsg) {
+        if (webhookUrl) {
+          showToast('已儲存 Google Sheet Webhook 網址！', 'success');
+        } else {
+          showToast('已清除 Google Sheet 同步網址', 'info');
+        }
+      }
+    }
+
+    function updateWebhookHeaderBadge() {
+      const badge = document.getElementById('gsheet-header-badge');
+      if (webhookUrl) {
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
+      }
+    }
+
+    async function syncAllToGoogleSheet(isManualClick = true) {
+      if (!webhookUrl) {
+        if (isManualClick) {
+          showToast('請先在下方輸入 Google Apps Script 部署網址，或點擊「3分鐘串接教學」！', 'error');
+          openGasGuideModal();
+        }
+        return false;
+      }
+
+      const btn = document.getElementById('manual-gsheet-sync-btn');
+      if (btn && isManualClick) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>同步更新中...</span>';
+      }
+
+      try {
+        const matrix = buildExportMatrix();
+        // Use text/plain to avoid CORS preflight issues with Google Apps Script Web Apps
+        await fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            mode: 'sync_all',
+            updatedAt: new Date().toISOString(),
+            rows: matrix
+          })
+        });
+
+        if (isManualClick) {
+          showToast(`已成功將 ${orders.length} 筆最新訂單即時同步至 Google Sheet！`, 'success');
+        }
+        return true;
+      } catch (err) {
+        console.error('Google Sheet Sync Error:', err);
+        if (isManualClick) {
+          showToast('同步失敗，請確認 Google Apps Script 網址是否正確並設為「所有人可存取」', 'error');
+        }
+        return false;
+      } finally {
+        if (btn && isManualClick) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> <span>立即同步至 Google Sheet</span>';
+        }
+      }
+    }
+
+    function exportCSV() {
+      const matrix = buildExportMatrix();
+      const csvContent = matrix.map(row =>
+        row.map(cell => {
+          const str = String(cell ?? '').replace(/"/g, '""');
+          return `"${str}"`;
+        }).join(',')
+      ).join('\r\n');
+
+      // Add UTF-8 BOM so Excel and Google Sheets open Traditional Chinese cleanly
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `2027年節禮盒訂購明細_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('已下載 CSV 報表檔案（可直接匯入 Google Sheets 或 Excel）', 'success');
+    }
+
+    function copyOrdersForSheets() {
+      const matrix = buildExportMatrix();
+      const tsv = matrix.map(row => row.join('\t')).join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = tsv;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製完整訂單表格！請開啟 Google Sheet 按 Ctrl+V 即可貼上分欄', 'success');
+      } catch (e) {
+        showToast('複製失敗，請改用「匯出 CSV」功能', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyGasCode() {
+      const code = document.getElementById('gas-code-block').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = code;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('已複製 Google Apps Script 程式碼！', 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. UI MODALS & TOAST HELPERS
+    // -------------------------------------------------------------------------
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openGasGuideModal() {
+      openModal('gas-guide-modal');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-emerald-800 text-white border-emerald-500',
+        error: 'bg-rose-800 text-white border-rose-500',
+        info: 'bg-stone-800 text-white border-amber-400'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-300',
+        error: 'fa-circle-exclamation text-rose-300',
+        info: 'fa-circle-info text-amber-300'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border-l-4 text-sm font-medium transition-all duration-300 transform translate-y-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+        <span class="leading-snug">${message}</span>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // Boot application on window load
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
